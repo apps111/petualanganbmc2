@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nusa Karya: Ekspedisi BMC 3D — Game Edukasi Kewirausahaan</title>
+  <meta name="description" content="Game edukasi petualangan 3D di pulau tropis dengan berbagai rute halangan rintangan untuk mempelajari Business Model Canvas (Kreativitas, Inovasi, dan Kewirausahaan)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+      --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #0b2436; color: #f8fafc; font-family: var(--font-sans);
+      user-select: none; -webkit-font-smoothing: antialiased;
+    }
+    #canvas-host { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .display { font-family: var(--font-display); }
+
+    /* Title Overlay */
+    #title-screen {
+      position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
+      justify-content: space-between; padding: 32px 40px; pointer-events: none;
+      background: linear-gradient(95deg, rgba(9,24,38,0.88) 0%, rgba(9,24,38,0.55) 45%, rgba(9,24,38,0.08) 76%, transparent 100%);
+    }
+    .title-kicker { font-size: 12px; font-weight: 600; color: rgba(253,230,138,0.92); letter-spacing: 0.03em; }
+    .title-content { max-width: 540px; pointer-events: auto; }
+    .title-desc { font-size: 15px; line-height: 1.6; color: #cbd5e1; margin: 14px 0 24px; max-width: 460px; }
+    .btn-primary {
+      padding: 12px 24px; border-radius: 8px; border: none; background: #f59e0b; color: #09131f;
+      font-weight: 800; font-size: 14px; cursor: pointer; font-family: inherit;
+    }
+    .btn-primary:hover { background: #fbbf24; }
+    .btn-secondary {
+      padding: 10px 16px; border-radius: 8px; border: 1px solid #475569; background: rgba(15,23,42,0.9);
+      color: #f8fafc; font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit;
+    }
+    .btn-secondary:hover { background: #1e293b; }
+    .title-hint { font-size: 12px; color: rgba(203,213,225,0.85); }
+
+    /* Gameplay HUD */
+    #game-hud {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between; padding: 18px;
+    }
+    .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .hud-panel {
+      pointer-events: auto; background: rgba(11,27,42,0.88); border: 1px solid rgba(251,191,36,0.22);
+      border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 24px rgba(0,0,0,0.35);
+    }
+    .hud-stats { display: flex; align-items: center; gap: 14px; }
+    .hud-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; font-weight: 700; margin-bottom: 3px; }
+    .hud-val { font-size: 18px; font-weight: 800; color: #fbbf24; }
+    .hud-divider { width: 1px; height: 28px; background: rgba(148,163,184,0.25); }
+    .hearts-row { display: flex; gap: 4px; }
+    .compass-panel { text-align: center; }
+    .route-btns { display: flex; gap: 6px; margin-top: 6px; justify-content: center; flex-wrap: wrap; }
+    .route-btn {
+      border: none; border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 700;
+      color: #fff; cursor: pointer; font-family: inherit;
+    }
+    .util-btns { pointer-events: auto; display: flex; gap: 8px; }
+    .icon-btn {
+      height: 38px; min-width: 38px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.4); background: rgba(11,27,42,0.9);
+      color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: inherit;
+    }
+    .icon-btn:hover { color: #fff; border-color: #fbbf24; }
+    #hud-toast {
+      margin: 8px auto 0; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      color: #fef3c7; background: rgba(15,35,52,0.92); border: 1px solid rgba(251,191,36,0.35);
+    }
+    #interact-prompt {
+      position: fixed; z-index: 20; pointer-events: auto; transform: translate(-50%, -100%);
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #fde68a; background: #f59e0b;
+      color: #09131f; font-size: 12px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    .hud-bottom { display: flex; align-items: flex-end; justify-content: space-between; margin-top: auto; }
+    .dpad {
+      pointer-events: auto; display: grid; grid-template-columns: repeat(3, 36px); gap: 4px;
+      padding: 6px; border-radius: 12px; background: rgba(11,27,42,0.86); border: 1px solid rgba(148,163,184,0.35);
+    }
+    .dpad button {
+      width: 36px; height: 36px; border: none; border-radius: 6px; background: #1e293b; color: #f8fafc;
+      font-weight: 700; font-size: 11px; cursor: pointer; font-family: inherit;
+    }
+    .dpad button.jump-btn { background: #d97706; font-size: 9px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+      padding: 16px; background: rgba(8,20,32,0.82);
+    }
+    .modal-card {
+      width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto; border-radius: 16px;
+      background: #0f2234; border: 1px solid #334155; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+    .modal-card.wide { max-width: 960px; }
+    .modal-card.narrow { max-width: 380px; text-align: center; }
+    .case-box {
+      padding: 14px; border-radius: 10px; background: rgba(15,23,42,0.72); border: 1px solid #334155;
+      margin: 12px 0 16px; font-size: 13.5px; line-height: 1.55; color: #e2e8f0;
+    }
+    .option-btn {
+      width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 8px; border-radius: 10px;
+      border: 1px solid #334155; background: rgba(30,41,59,0.75); color: #f1f5f9;
+      font-size: 13.5px; cursor: pointer; display: flex; gap: 10px; font-family: inherit;
+    }
+    .option-btn:hover { border-color: #fbbf24; }
+    .option-btn.correct { border-color: #34d399; background: rgba(6,78,59,0.65); }
+    .option-btn.wrong { border-color: #fb7185; background: rgba(136,19,55,0.65); }
+    .bmc-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin-top: 14px; }
+    .bmc-cell {
+      border-radius: 10px; padding: 10px; border: 1px solid #334155; background: rgba(15,23,42,0.75);
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 112px;
+    }
+    .bmc-cell.unlocked { border-color: rgba(251,191,36,0.6); background: rgba(30,41,59,0.88); }
+    .c-kp { grid-column: span 2; grid-row: span 2; }
+    .c-ka { grid-column: span 2; }
+    .c-vp { grid-column: span 2; grid-row: span 2; }
+    .c-cr { grid-column: span 2; }
+    .c-cs { grid-column: span 2; grid-row: span 2; }
+    .c-kr { grid-column: span 2; }
+    .c-ch { grid-column: span 2; }
+    .c-cost { grid-column: span 5; }
+    .c-rs { grid-column: span 5; }
+    @media (max-width: 780px) {
+      .bmc-grid { grid-template-columns: 1fr; }
+      .bmc-cell { grid-column: span 1 !important; grid-row: span 1 !important; min-height: auto; }
+      .compass-panel, #minimap-box { display: none; }
+      #title-screen { padding: 20px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-state="title">
+  <div id="canvas-host"></div>
+
+  <!-- Title Screen -->
+  <section id="title-screen">
+    <div class="title-kicker">Kreativitas, Inovasi &amp; Kewirausahaan · Materi Business Model Canvas</div>
+    <div class="title-content">
+      <svg viewBox="0 0 495 112" style="width:100%;max-width:460px;height:auto;" role="img" aria-label="Nusa Karya Ekspedisi BMC">
+        <g transform="translate(8,10)">
+          <circle cx="44" cy="46" r="40" fill="#0f293d" stroke="#f59e0b" stroke-width="2.5" />
+          <path d="M16 58 Q30 34 44 38 Q56 26 72 58 Z" fill="#059669" />
+          <path d="M12 58 Q44 65 76 58 L72 64 Q44 71 16 64 Z" fill="#eab308" />
+          <rect x="41" y="21" width="6" height="19" fill="#f8fafc" />
+          <rect x="40" y="17" width="8" height="4" fill="#ea580c" />
+          <polygon points="44,10 49,17 39,17" fill="#fbbf24" />
+        </g>
+        <text x="104" y="46" fill="#f8fafc" font-family="Bricolage Grotesque,sans-serif" font-size="35" font-weight="800">Nusa Karya</text>
+        <text x="106" y="74" fill="#fbbf24" font-family="Plus Jakarta Sans,sans-serif" font-size="15.5" font-weight="700">Ekspedisi 9 Blok Business Model Canvas</text>
+        <text x="106" y="95" fill="#cbd5e1" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="500">3 Rute Rintangan Pulau · Studi Kasus Wirausaha</text>
+      </svg>
+      <p class="title-desc">
+        Jelajahi Pantai Pelanggan, Lembah Jembatan Relasi, dan Kawah Produksi. Taklukkan rintangan 3D untuk membuka 9 monumen Business Model Canvas.
+      </p>
+      <button id="btn-start" data-start="true" class="btn-primary">Mulai Petualangan</button>
+    </div>
+    <div class="title-hint">WASD / Panah Gerak · Spasi Lompat · Shift Lari · Seret Layar Putar Kamera · E Buka Monumen · C Lihat Kanvas BMC</div>
+  </section>
+
+  <!-- Playing HUD -->
+  <section id="game-hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-panel hud-stats">
+        <div>
+          <div class="hud-label">Energi</div>
+          <div id="hud-hearts" class="hearts-row"></div>
+        </div>
+        <div class="hud-divider"></div>
+        <div>
+          <div class="hud-label">Blok BMC</div>
+          <div class="hud-val mono"><span id="hud-bmc-count">0</span><span style="font-size:13px;color:#94a3b8">/9</span></div>
+        </div>
+        <div class="hud-divider"></div>
+        <div>
+          <div class="hud-label">Skor · Waktu</div>
+          <div id="hud-score-time" class="mono" style="font-size:14px;font-weight:700;">0 · 00:00</div>
+        </div>
+      </div>
+
+      <div class="hud-panel compass-panel">
+        <div id="hud-compass-text" style="font-size:12px;color:#e2e8f0;font-weight:600;">Pilih rute ekspedisi</div>
+        <div class="route-btns">
+          <button class="route-btn" style="background:#D97706" data-route="west">Barat (CS/VP/CH)</button>
+          <button class="route-btn" style="background:#0284C7" data-route="north">Utara (CR/R$/KR)</button>
+          <button class="route-btn" style="background:#059669" data-route="east">Timur (KA/KP/C$)</button>
+        </div>
+      </div>
+
+      <div class="util-btns">
+        <button id="btn-canvas" class="icon-btn">Kanvas [C]</button>
+        <button id="btn-mute" class="icon-btn" title="Suara [M]">Suara</button>
+        <button id="btn-restart" class="icon-btn" title="Ulang [R]">Ulang</button>
+        <button id="btn-pause" class="icon-btn" title="Jeda [P]">Jeda</button>
+      </div>
+    </div>
+
+    <div id="hud-toast" class="hidden"></div>
+    <button id="interact-prompt" class="hidden">[E] Buka Monumen</button>
+
+    <div class="hud-bottom">
+      <div id="minimap-box" class="hud-panel" style="padding:8px;">
+        <svg id="minimap-svg" viewBox="-50 -52 100 88" style="width:140px;height:124px;display:block;">
+          <rect x="-50" y="-52" width="100" height="88" rx="6" fill="#0b3a53" />
+          <ellipse cx="0" cy="-8" rx="41" ry="40" fill="#2d6a4f" stroke="#d4a373" stroke-width="2.5" />
+          <path d="M0,22 L0,4 M0,4 L-12,4 L-14,12 M-12,4 L-34,4 L-30,-16" stroke="#f59e0b" stroke-width="1.8" fill="none" stroke-dasharray="2 1.5" />
+          <path d="M0,4 L0,-10 L-9,-10 M0,-10 L0,-34 L-14,-42" stroke="#38bdf8" stroke-width="1.8" fill="none" stroke-dasharray="2 1.5" />
+          <path d="M0,4 L14,2 L16,10 M14,2 L34,2 L30,-20" stroke="#10b981" stroke-width="1.8" fill="none" stroke-dasharray="2 1.5" />
+          <g id="minimap-dots"></g>
+          <g id="minimap-player"><polygon points="0,-4.5 3.2,3.5 0,1.8 -3.2,3.5" fill="#fff" stroke="#0f172a" stroke-width="0.9" /></g>
+        </svg>
+        <div style="font-size:10px;color:#cbd5e1;text-align:center;margin-top:3px;">Peta Pulau · 3 Rute BMC</div>
+      </div>
+
+      <div class="dpad" style="margin-left:auto;">
+        <div></div><button data-v="0,-1">▲</button><div></div>
+        <button data-v="-1,0">◀</button><button id="btn-jump" class="jump-btn">LOMPAT</button><button data-v="1,0">▶</button>
+        <div></div><button data-v="0,1">▼</button><div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Challenge Modal -->
+  <div id="challenge-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div id="ch-meta" style="font-size:12px;color:#94a3b8;margin-bottom:4px;"></div>
+          <h2 id="ch-title" class="display" style="margin:0;font-size:22px;color:#fff;"></h2>
+        </div>
+        <button id="ch-close" class="btn-secondary">Tutup</button>
+      </div>
+      <p id="ch-summary" style="font-size:13.5px;color:#cbd5e1;margin:12px 0 0;line-height:1.5;"></p>
+      <div class="case-box">
+        <div id="ch-case-title" style="font-size:12px;font-weight:700;color:#fbbf24;margin-bottom:4px;"></div>
+        <div id="ch-case-body"></div>
+      </div>
+      <div id="ch-question" style="font-size:14px;font-weight:700;margin-bottom:10px;"></div>
+      <div id="ch-options"></div>
+      <div id="ch-feedback" class="hidden" style="margin-top:12px;padding:12px;border-radius:10px;border:1px solid #334155;"></div>
+    </div>
+  </div>
+
+  <!-- BMC Board Modal -->
+  <div id="bmc-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div>
+          <h2 class="display" style="margin:0;font-size:22px;">Papan Business Model Canvas (<span id="board-count">0</span>/9)</h2>
+          <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">9 Blok Model Bisnis dari ekspedisi Pulau Nusa Karya</p>
+        </div>
+        <button id="bmc-close" class="btn-primary">Kembali ke Pulau</button>
+      </div>
+      <div id="bmc-grid" class="bmc-grid"></div>
+    </div>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pause-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card narrow">
+      <h2 class="display" style="margin:0 0 6px;font-size:24px;">Ekspedisi Dijeda</h2>
+      <p style="font-size:12.5px;color:#94a3b8;margin:0 0 20px;">Istirahat sejenak sebelum menaklukkan blok BMC berikutnya.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button id="btn-resume" class="btn-primary">Lanjutkan</button>
+        <button id="btn-pause-restart" class="btn-secondary">Mulai Ulang</button>
+        <button id="btn-to-title" class="btn-secondary">Kembali ke Judul</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Victory Modal -->
+  <div id="gameover-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card" style="max-width:480px;text-align:center;">
+      <div id="go-kicker" style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;"></div>
+      <h2 id="go-title" class="display" style="margin:0 0 8px;font-size:28px;"></h2>
+      <p id="go-desc" style="font-size:13.5px;color:#cbd5e1;margin:0 0 18px;"></p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;">
+        <div class="case-box" style="margin:0;"><div class="hud-label">Blok BMC</div><div id="go-blocks" class="mono" style="font-size:20px;font-weight:800;color:#fbbf24;"></div></div>
+        <div class="case-box" style="margin:0;"><div class="hud-label">Skor</div><div id="go-score" class="mono" style="font-size:20px;font-weight:800;"></div></div>
+        <div class="case-box" style="margin:0;"><div class="hud-label">Akurasi</div><div id="go-acc" class="mono" style="font-size:18px;font-weight:800;color:#34d399;"></div></div>
+      </div>
+      <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+        <button id="btn-play-again" data-start="true" class="btn-primary">Main Lagi</button>
+        <button id="btn-go-canvas" class="btn-secondary">Lihat Kanvas BMC</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { Sky } from 'three/addons/objects/Sky.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+    const ROUTES = {
+      west: { id: 'west', name: 'Rute Barat · Pantai Pelanggan', colorHex: '#D97706', colorNum: 0xd97706, signAngle: Math.PI * 0.5 },
+      north: { id: 'north', name: 'Rute Utara · Lembah Relasi', colorHex: '#0284C7', colorNum: 0x0284c7, signAngle: 0 },
+      east: { id: 'east', name: 'Rute Timur · Kawah Produksi', colorHex: '#059669', colorNum: 0x059669, signAngle: -Math.PI * 0.5 },
+    };
+
+    const BMC_STATIONS = [
+      {
+        id: 'bmc-cs', order: 1, code: 'CS', shortCode: 'CS', title: 'Segmen Pelanggan', englishTitle: 'Customer Segments',
+        route: 'west', x: -14, z: 12, accentHex: '#D97706', accentNum: 0xf59e0b, gridCls: 'c-cs',
+        summaryNote: 'Menentukan kelompok target pembeli paling potensial yang dilayani bisnis.',
+        caseStudyTitle: 'Studi Kasus: Kopi Keliling Ramah Lingkungan "KopiNusa"',
+        caseStudyScenario: 'Siswa SMK mendirikan gerobak kopi listrik di area kampus dan perkantoran.',
+        question: 'Penentuan Customer Segments yang paling tepat dan spesifik untuk KopiNusa adalah...',
+        options: [
+          'Semua penduduk kota tanpa membedakan kebiasaan minum kopi',
+          'Mahasiswa dan pekerja muda usia 18–35 tahun yang mencari kopi cepat saji terjangkau',
+          'Hanya pemilik pabrik biji kopi ekspor di luar negeri',
+          'Orang yang tidak pernah membeli minuman kemasan'
+        ],
+        correctIndex: 1,
+        explanation: 'Customer Segments harus spesifik secara demografis, geografis, dan perilaku agar pemasaran efektif.',
+        canvasExample: 'Mahasiswa & pekerja muda (18–35 th) area kampus/perkantoran'
+      },
+      {
+        id: 'bmc-vp', order: 2, code: 'VP', shortCode: 'VP', title: 'Proposisi Nilai', englishTitle: 'Value Propositions',
+        route: 'west', x: -34, z: 4, accentHex: '#EA580C', accentNum: 0xea580c, gridCls: 'c-vp',
+        summaryNote: 'Keunggulan unik dan manfaat nyata yang membuat pelanggan memilih produk kita.',
+        caseStudyTitle: 'Studi Kasus: Tas Daur Ulang Spanduk "ReBag Studio"',
+        caseStudyScenario: 'ReBag Studio mengolah limbah spanduk bekas menjadi tas laptop tahan air dengan motif unik 1-of-1.',
+        question: 'Apa inti Value Proposition yang ditawarkan ReBag Studio?',
+        options: [
+          'Harga termurah tanpa mempedulikan kualitas jahitan',
+          'Tas tahan air bermotif unik edisi tunggal yang ramah lingkungan dari bahan daur ulang',
+          'Meniru persis desain tas mewah merek luar negeri',
+          'Memakai plastik sekali pakai agar biaya nol'
+        ],
+        correctIndex: 1,
+        explanation: 'Value Proposition memecahkan masalah pelanggan dan memberi keunikan nyata (tahan air, eksklusif, ramah lingkungan).',
+        canvasExample: 'Tas tahan air motif eksklusif 1-of-1 dari bahan daur ulang'
+      },
+      {
+        id: 'bmc-ch', order: 3, code: 'CH', shortCode: 'CH', title: 'Saluran Distribusi', englishTitle: 'Channels',
+        route: 'west', x: -30, z: -16, accentHex: '#B45309', accentNum: 0xd97706, gridCls: 'c-ch',
+        summaryNote: 'Cara bisnis menjangkau, mengedukasi, menjual, dan mengantarkan nilai ke pelanggan.',
+        caseStudyTitle: 'Studi Kasus: Camilan Keripik Talas "TalasKu"',
+        caseStudyScenario: 'Target pasar pelajar dan pekerja muda aktif berbelanja online serta jajan di bazar sekolah.',
+        question: 'Kombinasi Channels paling efektif menjangkau segmen pelanggan TalasKu adalah...',
+        options: [
+          'Menunggu pembeli datang ke dapur rumah tanpa papan nama',
+          'Iklan koran cetak luar negeri saja',
+          'Marketplace online, media sosial (TikTok/Instagram), serta koperasi & bazar sekolah',
+          'Mengirim surat pos ke alamat acak'
+        ],
+        correctIndex: 2,
+        explanation: 'Channels menyatukan kanal promosi dan distribusi di titik yang paling sering dikunjungi target pasar.',
+        canvasExample: 'Instagram/TikTok Shop, Marketplace, & Koperasi Sekolah'
+      },
+      {
+        id: 'bmc-cr', order: 4, code: 'CR', shortCode: 'CR', title: 'Hubungan Pelanggan', englishTitle: 'Customer Relationships',
+        route: 'north', x: -9, z: -10, accentHex: '#0284C7', accentNum: 0x0ea5e9, gridCls: 'c-cr',
+        summaryNote: 'Strategi menjaga interaksi, kepuasan, dan loyalitas pelanggan.',
+        caseStudyTitle: 'Studi Kasus: Jasa Desain Konten UMKM "KaryaVisual"',
+        caseStudyScenario: 'KaryaVisual ingin klien UMKM terus berlangganan desain promosi tiap bulan.',
+        question: 'Bentuk Customer Relationships paling efektif membangun loyalitas klien adalah...',
+        options: [
+          'Memutus kontak setelah file terkirim tanpa revisi',
+          'Konsultasi branding personal, revisi ramah, serta kartu poin diskon langganan',
+          'Memberi denda tiap kali klien bertanya progres',
+          'Menghapus riwayat pesanan pelanggan'
+        ],
+        correctIndex: 1,
+        explanation: 'Layanan personal, garansi revisi, dan program loyalitas meningkatkan retensi pelanggan.',
+        canvasExample: 'Konsultasi personal via WhatsApp, garansi revisi & poin loyalitas'
+      },
+      {
+        id: 'bmc-rs', order: 5, code: 'RS', shortCode: 'R$', title: 'Arus Pendapatan', englishTitle: 'Revenue Streams',
+        route: 'north', x: 0, z: -34, accentHex: '#0369A1', accentNum: 0x0284c7, gridCls: 'c-rs',
+        summaryNote: 'Sumber pemasukan uang dari setiap nilai yang diterima pelanggan.',
+        caseStudyTitle: 'Studi Kasus: Aplikasi Belajar Coding "KodeKita"',
+        caseStudyScenario: 'KodeKita memberi modul dasar gratis, lalu kelas proyek berbayar & sertifikat.',
+        question: 'Model Revenue Streams yang diterapkan oleh KodeKita adalah...',
+        options: [
+          'Model Freemium & Langganan (gratis fitur dasar, berbayar kelas premium & sertifikat)',
+          'Mengandalkan donasi acak tanpa produk',
+          'Menjual data pribadi siswa',
+          'Membagikan seluruh layanan gratis selamanya tanpa pemasukan'
+        ],
+        correctIndex: 0,
+        explanation: 'Freemium memudahkan calon pengguna mencoba produk sebelum beralih ke paket berbayar.',
+        canvasExample: 'Freemium, langganan kelas bulanan & biaya sertifikasi'
+      },
+      {
+        id: 'bmc-kr', order: 6, code: 'KR', shortCode: 'KR', title: 'Sumber Daya Utama', englishTitle: 'Key Resources',
+        route: 'north', x: -14, z: -42, accentHex: '#0EA5E9', accentNum: 0x38bdf8, gridCls: 'c-kr',
+        summaryNote: 'Aset terpenting (fisik, intelektual, SDM, finansial) agar bisnis beroperasi.',
+        caseStudyTitle: 'Studi Kasus: Studio Batik Eco-Print "WarnaAlam"',
+        caseStudyScenario: 'Keunggulan WarnaAlam terletak pada resep fiksasi warna alami dan keahlian perajin.',
+        question: 'Kombinasi Key Resources paling krusial bagi WarnaAlam adalah...',
+        options: [
+          'Gedung pencakar langit dan armada pesawat kargo',
+          'Resep pewarna alami (intelektual), alat kukus/cap (fisik), dan perajin terampil (SDM)',
+          'Akun media sosial tanpa kain maupun perajin',
+          'Meja rapat mewah tanpa alat produksi'
+        ],
+        correctIndex: 1,
+        explanation: 'Key Resources mencakup aset intelektual, peralatan fisik, dan SDM terampil penopang produksi.',
+        canvasExample: 'Resep pewarna alami (HKI), alat produksi & perajin terampil'
+      },
+      {
+        id: 'bmc-ka', order: 7, code: 'KA', shortCode: 'KA', title: 'Aktivitas Utama', englishTitle: 'Key Activities',
+        route: 'east', x: 16, z: 10, accentHex: '#059669', accentNum: 0x10b981, gridCls: 'c-ka',
+        summaryNote: 'Tindakan paling vital yang harus rutin dilakukan agar bisnis berjalan.',
+        caseStudyTitle: 'Studi Kasus: Bank Sampah Digital "HijauPoin"',
+        caseStudyScenario: 'Menghubungkan warga sekolah dengan pengepul daur ulang lewat penimbangan & aplikasi poin.',
+        question: 'Key Activities yang wajib dijalankan HijauPoin setiap minggu adalah...',
+        options: [
+          'Mengubah warna logo setiap hari tanpa menimbang sampah',
+          'Pengumpulan & pemilahan sampah terstandar, pemeliharaan aplikasi, serta penyaluran ke mitra daur ulang',
+          'Menimbun sampah di gudang tanpa diolah',
+          'Mengadakan konser tanpa mengelola limbah'
+        ],
+        correctIndex: 1,
+        explanation: 'Key Activities adalah proses operasional inti yang menciptakan dan menyalurkan nilai bisnis.',
+        canvasExample: 'Sortir & timbang sampah, pemeliharaan aplikasi, distribusi daur ulang'
+      },
+      {
+        id: 'bmc-kp', order: 8, code: 'KP', shortCode: 'KP', title: 'Kemitraan Utama', englishTitle: 'Key Partnerships',
+        route: 'east', x: 34, z: 2, accentHex: '#047857', accentNum: 0x059669, gridCls: 'c-kp',
+        summaryNote: 'Jaringan pemasok & mitra strategis untuk efisiensi dan perluasan skala.',
+        caseStudyTitle: 'Studi Kasus: Urban Farm Hidroponik "SegarDesa"',
+        caseStudyScenario: 'Tim siswa butuh pasokan benih unggul serta kurir lokal untuk kirim sayur segar.',
+        question: 'Siapakah Key Partnerships paling strategis bagi SegarDesa?',
+        options: [
+          'Pemasok benih/nutrisi terpercaya, kurir logistik lokal, dan kantin/restoran sehat',
+          'Toko elektronik penjual televisi',
+          'Pesaing yang merusak kualitas sayur',
+          'Pihak yang tidak terkait rantai pasok pangan'
+        ],
+        correctIndex: 0,
+        explanation: 'Mitra strategis mengamankan pasokan bahan baku, logistik, dan serapan pasar.',
+        canvasExample: 'Pemasok benih hidroponik, kurir lokal & mitra katering sehat'
+      },
+      {
+        id: 'bmc-cost', order: 9, code: 'CS_COST', shortCode: 'C$', title: 'Struktur Biaya', englishTitle: 'Cost Structure',
+        route: 'east', x: 30, z: -20, accentHex: '#0F766E', accentNum: 0x0d9488, gridCls: 'c-cost',
+        summaryNote: 'Seluruh komponen biaya tetap dan biaya variabel untuk menjalankan bisnis.',
+        caseStudyTitle: 'Studi Kasus: Lilin Aromaterapi Jelantah "SinarWangi"',
+        caseStudyScenario: 'SinarWangi menyaring minyak jelantah menjadi lilin kemasan kaca.',
+        question: 'Pengelompokan Cost Structure paling akurat untuk SinarWangi adalah...',
+        options: [
+          'Mencatat uang kembalian tanpa menghitung bahan baku',
+          'Biaya variabel (jelantah, sumbu, esens, gelas) dan biaya tetap (listrik, alat pemanas, sewa lapak)',
+          'Menganggap kemasan dan promosi selalu gratis',
+          'Menghitung omzet tanpa memotong biaya produksi'
+        ],
+        correctIndex: 1,
+        explanation: 'Memisahkan Fixed Cost dan Variable Cost memudahkan perhitungan titik impas (BEP) dan laba.',
+        canvasExample: 'Biaya tetap (alat & sewa) + biaya variabel (kemasan, esens, bahan)'
+      }
+    ];
+
+    const BOARD_ORDER = ['KP', 'KA', 'VP', 'CR', 'CS', 'KR', 'CH', 'CS_COST', 'RS'];
+
+    // --- Terrain & Platforms ---
+    function smoothstep(e0, e1, x) {
+      const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+      return t * t * (3 - 2 * t);
+    }
+    function distSqSeg(px, pz, ax, az, bx, bz) {
+      const abx = bx - ax, abz = bz - az;
+      const lenSq = abx * abx + abz * abz;
+      if (!lenSq) return (px - ax) ** 2 + (pz - az) ** 2;
+      const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq));
+      return (px - (ax + abx * t)) ** 2 + (pz - (az + abz * t)) ** 2;
+    }
+
+    const PLATEAUS = [
+      { x: 0, z: 22, r: 6.5, h: 2.2, b: 4.5 }, { x: 0, z: 4, r: 7.5, h: 2.8, b: 5.0 },
+      { x: 0, z: -4, r: 4.0, h: 3.4, b: 3.5 }, { x: -14, z: 12, r: 4.5, h: 2.2, b: 3.0 },
+      { x: -12, z: 4, r: 4.0, h: 2.3, b: 3.0 }, { x: -27, z: 4, r: 4.5, h: 2.5, b: 3.0 },
+      { x: -34, z: 4, r: 5.5, h: 3.4, b: 4.0 }, { x: -30, z: -16, r: 5.2, h: 3.8, b: 4.0 },
+      { x: -9, z: -10, r: 4.5, h: 3.2, b: 3.2 }, { x: 0, z: -10, r: 4.2, h: 3.1, b: 3.0 },
+      { x: 0, z: -26, r: 5.0, h: 3.2, b: 3.5 }, { x: 0, z: -34, r: 5.5, h: 3.6, b: 4.0 },
+      { x: -14, z: -42, r: 5.5, h: 5.2, b: 4.5 }, { x: 16, z: 10, r: 4.8, h: 2.4, b: 3.5 },
+      { x: 14, z: 2, r: 4.0, h: 2.5, b: 3.0 }, { x: 34, z: 2, r: 5.5, h: 4.2, b: 4.2 },
+      { x: 30, z: -20, r: 5.5, h: 4.6, b: 4.2 }
+    ];
+    const PATHS = [
+      [0,22,0,4,3.2,2.5], [0,4,-12,4,2.8,2.3], [-12,4,-14,12,2.5,2.2],
+      [-27,4,-34,4,2.8,3.0], [-34,4,-30,-16,2.8,3.6], [0,4,0,-10,2.8,3.0],
+      [0,-10,-9,-10,2.5,3.15], [0,-26,0,-34,3.2,3.4], [0,-34,-14,-42,3.0,4.4],
+      [0,4,14,2,2.8,2.6], [14,2,16,10,2.5,2.45], [14,2,34,2,3.0,3.3],
+      [34,2,34,-4,2.8,4.2], [30,-16,30,-20,2.8,4.6]
+    ];
+
+    function groundHeightAt(x, z) {
+      const r2 = (x / 48) ** 2 + (z / 52) ** 2;
+      const mask = 1 - smoothstep(0.48, 1.12, r2);
+      const hill = Math.sin(x * 0.085 + 0.4) * Math.cos(z * 0.075 - 0.3) * 1.4 + Math.sin(x * 0.19 - z * 0.15) * 0.45;
+      let h = -2.8 + mask * (4.9 + hill + smoothstep(10, 36, x) * 2.1 + smoothstep(-24, -46, z) * 2.2);
+      if (x > -25.5 && x < -14.5 && z > -14 && z < 16) h -= (1 - smoothstep(2.2, 5.2, Math.abs(x + 20))) * (1 - smoothstep(9, 14, Math.abs(z - 1))) * 4.2;
+      if (z > -24 && z < -12 && x > -14 && x < 14) h -= (1 - smoothstep(2.5, 5.2, Math.abs(z + 17.5))) * (1 - smoothstep(7, 13.5, Math.abs(x))) * 5.2;
+      if (z > -15 && z < -4 && x > 21 && x < 41) h -= (1 - smoothstep(2.2, 4.5, Math.abs(z + 9.5))) * (1 - smoothstep(6, 10, Math.abs(x - 31))) * 4.8;
+      for (const [ax, az, bx, bz, hw, th] of PATHS) {
+        const dSq = distSqSeg(x, z, ax, az, bx, bz);
+        if (dSq < (hw + 3.5) ** 2) {
+          const w = 1 - smoothstep(hw * 0.65, hw + 3.2, Math.sqrt(dSq));
+          h = h * (1 - w) + th * w;
+        }
+      }
+      for (const p of PLATEAUS) {
+        const dSq = (x - p.x) ** 2 + (z - p.z) ** 2;
+        if (dSq < (p.r + p.b) ** 2) {
+          const w = 1 - smoothstep(p.r, p.r + p.b, Math.sqrt(dSq));
+          h = h * (1 - w) + p.h * w;
+        }
+      }
+      return h;
+    }
+
+    function getDynamicPlatforms(t) {
+      const list = [
+        { id: 'west-raft-1', kind: 'raft', x: -17.3, y: 0.45, z: 4 + Math.sin(t * 1.15) * 3.2, hw: 1.9, hd: 2.1, vz: Math.cos(t * 1.15) * 3.2 * 1.15 },
+        { id: 'west-raft-2', kind: 'raft', x: -22.2, y: 0.45, z: 4 - Math.sin(t * 1.15) * 3.2, hw: 1.9, hd: 2.1, vz: -Math.cos(t * 1.15) * 3.2 * 1.15 }
+      ];
+      for (let i = 0; i < 6; i++) {
+        list.push({ id: `np-${i}`, kind: 'plank', x: 0, y: 3.12 + Math.sin(t * 2.2 + i * 0.7) * 0.09, z: -13.2 - i * 1.85, hw: 2.2, hd: 1.15, vz: 0 });
+      }
+      [2.85, 3.35, 3.85].forEach((y, i) => list.push({ id: `es-${i}`, kind: 'step', x: 19 + i * 3.8, y, z: 2, hw: 2.1, hd: 2.4, vz: 0 }));
+      const ph = (Math.sin(t * 0.85) + 1) * 0.5;
+      list.push({ id: 'east-lift', kind: 'lift', x: 31.5, y: 4.35, z: -4.5 - ph * 10, hw: 2.4, hd: 2.4, vz: -Math.cos(t * 0.85) * 4.25 });
+      return list;
+    }
+
+    function sampleSurface(x, z, py, t) {
+      let bestY = groundHeightAt(x, z), plat = null;
+      for (const p of getDynamicPlatforms(t)) {
+        if (Math.abs(x - p.x) <= p.hw && Math.abs(z - p.z) <= p.hd && p.y >= bestY - 0.15 && py >= p.y - 1.2) {
+          bestY = p.y; plat = p;
+        }
+      }
+      return { y: bestY, plat, inWater: !plat && bestY < -0.25 };
+    }
+
+    function evaluateHazards(t) {
+      const a = t * 1.45, vc1 = (t % 3.2) / 3.2, vc2 = ((t + 1.6) % 3.2) / 3.2;
+      return [
+        { id: 'b1', kind: 'barrel', x: -29.5 + Math.sin(t * 1.45) * 3.8, y: 3.1, z: 4, r: 0.95, active: true, tele: false },
+        { id: 'b2', kind: 'barrel', x: -32 + Math.cos(t * 1.25) * 3.5, y: 3.55, z: -6, r: 0.95, active: true, tele: false },
+        { id: 'h1', kind: 'hurdle', x: -31.5, y: 3.6, z: -10.5, r: 1.0, active: true, tele: false },
+        { id: 'sa', kind: 'sweeper', x: Math.cos(a) * 3.2, y: 3.55, z: -26 + Math.sin(a) * 3.2, r: 0.85, active: true, tele: false },
+        { id: 'sb', kind: 'sweeper', x: Math.cos(a + Math.PI) * 3.2, y: 3.55, z: -26 + Math.sin(a + Math.PI) * 3.2, r: 0.85, active: true, tele: false },
+        { id: 'v1', kind: 'vent', x: 22.8, y: 3.35, z: 2, r: 1.25, active: vc1 >= 0.72, tele: vc1 >= 0.47 && vc1 < 0.72 },
+        { id: 'v2', kind: 'vent', x: 26.6, y: 3.85, z: 2, r: 1.25, active: vc2 >= 0.72, tele: vc2 >= 0.47 && vc2 < 0.72 }
+      ];
+    }
+
+    // --- Procedural Audio ---
+    let audioCtx = null, isMuted = false;
+    function playTone(freqs, dur = 0.14, type = 'sine', vol = 0.08) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        freqs.forEach((f, i) => {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(f, now + i * 0.07);
+          g.gain.setValueAtTime(vol, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + dur);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + dur + 0.01);
+        });
+      } catch {}
+    }
+
+    // --- Three.js Setup ---
+    const isSoftwareGl = (() => {
+      try {
+        const gl = document.createElement('canvas').getContext('webgl2');
+        if (!gl) return true;
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        const gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+      } catch { return true; }
+    })();
+
+    const host = document.getElementById('canvas-host');
+    const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    scene.fog = new THREE.FogExp2(0xb8dff5, 0.0036);
+
+    const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.25, 420);
+
+    // Sky & Lights
+    const sky = new Sky(); sky.scale.setScalar(1000); scene.add(sky);
+    const skyU = sky.material.uniforms;
+    skyU.turbidity.value = 4.2; skyU.rayleigh.value = 1.6; skyU.mieCoefficient.value = 0.004; skyU.mieDirectionalG.value = 0.82;
+    const sunV = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(68), THREE.MathUtils.degToRad(142));
+    skyU.sunPosition.value.copy(sunV);
+
+    scene.add(new THREE.HemisphereLight(0x8fd3ff, 0x6b4f32, 0.68));
+    const sunLight = new THREE.DirectionalLight(0xffe7bd, 1.75);
+    sunLight.position.copy(sunV).multiplyScalar(75);
+    sunLight.castShadow = !isSoftwareGl;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.left = -56; sunLight.shadow.camera.right = 56;
+    sunLight.shadow.camera.top = 56; sunLight.shadow.camera.bottom = -56;
+    sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 180;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    // Terrain Mesh
+    const tGeo = new THREE.PlaneGeometry(128, 128, 120, 120); tGeo.rotateX(-Math.PI / 2);
+    const pos = tGeo.attributes.position, cols = new Float32Array(pos.count * 3);
+    const c1 = new THREE.Color(0xb3905c), c2 = new THREE.Color(0xdcb87e), c3 = new THREE.Color(0x3f7d3a), c4 = new THREE.Color(0x255c32), c5 = new THREE.Color(0x57534e), tc = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vz = pos.getZ(i), vy = groundHeightAt(vx, vz);
+      pos.setY(i, vy);
+      if (vy < 0.25) tc.copy(c1);
+      else if (vy < 1.85) tc.copy(c1).lerp(c2, (vy - 0.25) / 1.6);
+      else if (vy < 3.6) tc.copy(c2).lerp(c3, Math.min(1, (vy - 1.85) / 1.1));
+      else if (vy < 4.5) tc.copy(c3).lerp(c4, (vy - 3.6) / 0.9);
+      else tc.copy(c4).lerp(c5, Math.min(1, (vy - 4.5) / 1.2));
+      cols[i * 3] = tc.r; cols[i * 3 + 1] = tc.g; cols[i * 3 + 2] = tc.b;
+    }
+    tGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tGeo.computeVertexNormals();
+    const terrainMesh = new THREE.Mesh(tGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
+    terrainMesh.receiveShadow = true; scene.add(terrainMesh);
+
+    // GLSL Ocean
+    const oceanU = { uTime: { value: 0 } };
+    const oceanMat = new THREE.MeshPhysicalMaterial({ color: 0x0b7da1, roughness: 0.14, metalness: 0.12, clearcoat: 0.9, transparent: true, opacity: 0.9 });
+    oceanMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = oceanU.uTime;
+      sh.vertexShader = `uniform float uTime;\nvarying float vW;\nvarying vec2 vXZ;\n` + sh.vertexShader.replace('#include <begin_vertex>',
+        `#include <begin_vertex>\nvec4 wp=modelMatrix*vec4(transformed,1.);\nfloat w=sin(wp.x*0.18+uTime*1.35)*cos(wp.z*0.15+uTime*1.05)*0.16;\ntransformed.y+=w;vW=w;vXZ=wp.xz;`);
+      sh.fragmentShader = `varying float vW;\nvarying vec2 vXZ;\n` + sh.fragmentShader.replace('#include <color_fragment>',
+        `#include <color_fragment>\nfloat sm=1.-smoothstep(0.62,1.25,length(vXZ/vec2(48.,52.)));\ndiffuseColor.rgb=mix(vec3(0.03,0.24,0.42),vec3(0.08,0.56,0.68),sm);\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.68,0.92,0.96),smoothstep(0.09,0.2,vW)*0.4);`);
+    };
+    const oceanGeo = new THREE.PlaneGeometry(520, 520, 88, 88); oceanGeo.rotateX(-Math.PI / 2);
+    scene.add(new THREE.Mesh(oceanGeo, oceanMat));
+
+    // Lighthouse & Dock
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8b5e3c, roughness: 0.8 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.85 });
+    const dock = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 8.5), woodMat);
+    dock.position.set(0, 1.9, 28.5); dock.receiveShadow = true; scene.add(dock);
+
+    const lh = new THREE.Group(); lh.position.set(0, groundHeightAt(0, -4), -4);
+    const l1 = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.8, 1.4, 12), stoneMat); l1.position.y = 0.7;
+    const l2 = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.1, 4.2, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.65 })); l2.position.y = 3.5;
+    const l3 = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.7, 2.8, 14), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.6 })); l3.position.y = 7.0;
+    const l4 = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.2 })); l4.position.y = 9.4;
+    const l5 = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.4, 14), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })); l5.position.y = 10.9;
+    lh.add(l1, l2, l3, l4, l5); scene.add(lh);
+
+    // Palms (curved trunk + 7 arched tropical fronds)
+    const palmCoords = [[-7,19],[7,18],[-9,9],[9,12],[-28,11],[-38,9],[-36,-12],[-11,-4],[10,-6],[-8,-30],[9,-31],[22,14],[38,10],[39,-14]];
+    const trG = mergeGeometries([
+      new THREE.CylinderGeometry(0.28,0.35,1.6,8).translate(0,0.8,0),
+      new THREE.CylinderGeometry(0.22,0.28,1.6,8).rotateZ(-0.08).translate(0.08,2.35,0),
+      new THREE.CylinderGeometry(0.16,0.22,1.6,8).rotateZ(-0.15).translate(0.26,3.85,0)
+    ]);
+    const frParts = [];
+    for (let f = 0; f < 7; f++) {
+      const fr = mergeGeometries([
+        new THREE.BoxGeometry(0.42,0.06,1.45).rotateX(0.18).translate(0,0.16,0.72),
+        new THREE.ConeGeometry(0.26,1.45,4).scale(1.1,1,0.22).rotateX(Math.PI/2+0.52).translate(0,-0.05,1.92)
+      ]);
+      fr.rotateY((f/7)*Math.PI*2); fr.translate(0.38,4.62,0); frParts.push(fr);
+    }
+    const trInst = new THREE.InstancedMesh(trG, new THREE.MeshStandardMaterial({color:0x6b442a,roughness:0.9}), palmCoords.length);
+    const frInst = new THREE.InstancedMesh(mergeGeometries(frParts), new THREE.MeshStandardMaterial({color:0x2d8a44,roughness:0.65}), palmCoords.length);
+    const dum = new THREE.Object3D();
+    palmCoords.forEach(([px,pz], i) => {
+      dum.position.set(px, groundHeightAt(px,pz)-0.1, pz); dum.rotation.set(0, i, 0.06); dum.scale.setScalar(1 + (i%3)*0.08); dum.updateMatrix();
+      trInst.setMatrixAt(i, dum.matrix); frInst.setMatrixAt(i, dum.matrix);
+    });
+    trInst.computeBoundingSphere(); frInst.computeBoundingSphere(); scene.add(trInst, frInst);
+
+    // Dynamic Platforms & Obstacles
+    const platMeshes = new Map();
+    getDynamicPlatforms(0).forEach((p) => {
+      const g = new THREE.Group();
+      const box = new THREE.Mesh(new THREE.BoxGeometry(p.hw * 2, 0.35, p.hd * 2), p.kind === 'raft' || p.kind === 'plank' ? woodMat : stoneMat);
+      box.position.y = -0.18; g.add(box); scene.add(g); platMeshes.set(p.id, g);
+    });
+
+    const b1M = new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,1.15,12).rotateX(Math.PI/2), new THREE.MeshStandardMaterial({color:0x92400e,roughness:0.7}));
+    const b2M = b1M.clone(); scene.add(b1M, b2M);
+    const hurdleM = new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.42,4.6,10).rotateZ(Math.PI/2), woodMat);
+    hurdleM.position.set(-31.5, 3.7, -10.5); scene.add(hurdleM);
+
+    const sweeperG = new THREE.Group(); sweeperG.position.set(0, 3.25, -26);
+    sweeperG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,7.2,8).rotateZ(Math.PI/2), new THREE.MeshStandardMaterial({color:0xd97706})).translateY(0.62));
+    const swTipM = new THREE.MeshStandardMaterial({color:0xef4444, emissive:0x991b1b, emissiveIntensity:0.5});
+    sweeperG.add(new THREE.Mesh(new THREE.SphereGeometry(0.5,10,10), swTipM).translateX(3.4).translateY(0.62));
+    sweeperG.add(new THREE.Mesh(new THREE.SphereGeometry(0.5,10,10), swTipM).translateX(-3.4).translateY(0.62));
+    scene.add(sweeperG);
+
+    const ventRings = [[22.8,3.38,2],[26.6,3.88,2]].map(([x,y,z]) => {
+      const r = new THREE.Mesh(new THREE.RingGeometry(0.95,1.25,24).rotateX(-Math.PI/2), new THREE.MeshBasicMaterial({color:0xf97316,side:THREE.DoubleSide,transparent:true,opacity:0.4}));
+      r.position.set(x,y+0.04,z); scene.add(r); return r;
+    });
+
+    // 9 BMC Monuments
+    const monVisuals = BMC_STATIONS.map((s) => {
+      const y = groundHeightAt(s.x, s.z), g = new THREE.Group(); g.position.set(s.x, y, s.z);
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.75,0.45,8), stoneMat).translateY(0.22));
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.68,0.92,1.65,6), stoneMat).translateY(1.25));
+      const cry = new THREE.Mesh(new THREE.OctahedronGeometry(0.68,0), new THREE.MeshPhysicalMaterial({color:s.accentNum,emissive:s.accentNum,emissiveIntensity:0.5,clearcoat:1}));
+      cry.position.y = 2.95; g.add(cry);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.85,26,12,1,true), new THREE.MeshBasicMaterial({color:s.accentNum,transparent:true,opacity:0.24,depthWrite:false,side:THREE.DoubleSide}));
+      beam.position.y = 15; beam.visible = false; g.add(beam);
+      scene.add(g);
+      return { id: s.id, cry, beam, baseY: y };
+    });
+
+    // Explorer Character
+    const pGroup = new THREE.Group(), pVis = new THREE.Group(); pGroup.add(pVis);
+    pVis.add(new THREE.Mesh(new THREE.BoxGeometry(0.54,0.62,0.34), new THREE.MeshStandardMaterial({color:0xd97706,roughness:0.55})).translateY(0.96));
+    pVis.add(new THREE.Mesh(new THREE.SphereGeometry(0.24,14,12), new THREE.MeshStandardMaterial({color:0xe6b89c,roughness:0.65})).translateY(1.5));
+    pVis.add(new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.42,0.05,16), new THREE.MeshStandardMaterial({color:0xc29b61,roughness:0.8})).translateY(1.66));
+    const lLeg = new THREE.Group(); lLeg.position.set(-0.14,0.64,0); lLeg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.52,8), new THREE.MeshStandardMaterial({color:0x1e3a5f})).translateY(-0.26));
+    const rLeg = new THREE.Group(); rLeg.position.set(0.14,0.64,0); rLeg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.08,0.52,8), new THREE.MeshStandardMaterial({color:0x1e3a5f})).translateY(-0.26));
+    pVis.add(lLeg, rLeg);
+    scene.add(pGroup);
+
+    // --- Game State ---
+    let phase = 'title', simTime = 0, orbYaw = 0, orbPitch = 0.42, drag = false, lpx = 0, lpy = 0;
+    let px = 0, py = 2.2, pz = 22, vx = 0, vy = 0, vz = 0, pyaw = 0, grounded = true, coyote = 0, jbuf = 0, invuln = 0;
+    let hearts = 5, score = 0, elapsed = 0, walkDist = 0, wrongAns = 0, totalAtt = 0;
+    const unlocked = new Set(), keys = new Set(); let jumpJust = false, vIn = {x:0,z:0};
+    const camPos = new THREE.Vector3(0,12,34), camLook = new THREE.Vector3(0,3,8);
+    let currentStation = null;
+
+    function setPhase(next) {
+      phase = next; keys.clear(); drag = false;
+      document.body.dataset.state = (next === 'challenge' || next === 'canvas') ? 'paused' : next;
+      document.getElementById('title-screen').classList.toggle('hidden', next !== 'title');
+      document.getElementById('game-hud').classList.toggle('hidden', next === 'title');
+      document.getElementById('challenge-modal').classList.toggle('hidden', next !== 'challenge');
+      document.getElementById('bmc-modal').classList.toggle('hidden', next !== 'canvas');
+      document.getElementById('pause-modal').classList.toggle('hidden', next !== 'paused');
+      document.getElementById('gameover-modal').classList.toggle('hidden', next !== 'gameover');
+      updateHud();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('hud-toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function startNewGame() {
+      px = 0; py = 2.2; pz = 22; vx = vy = vz = pyaw = 0; grounded = true; invuln = 0;
+      hearts = 5; score = 0; elapsed = 0; wrongAns = 0; totalAtt = 0; orbYaw = 0;
+      unlocked.clear(); monVisuals.forEach(m => m.beam.visible = false);
+      setPhase('playing');
+      showToast('Mulai ekspedisi! Pilih rute Barat, Utara, atau Timur.');
+    }
+
+    function nearestStation(onlyLocked = false) {
+      let best = null, bd = Infinity;
+      for (const s of BMC_STATIONS) {
+        if (onlyLocked && unlocked.has(s.id)) continue;
+        const d = Math.hypot(s.x - px, s.z - pz);
+        if (d < bd) { bd = d; best = s; }
+      }
+      return best ? { st: best, dist: bd } : null;
+    }
+
+    function updateHud() {
+      const hEl = document.getElementById('hud-hearts');
+      hEl.innerHTML = Array.from({ length: 5 }).map((_, i) =>
+        `<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="${i < hearts ? '#ef4444' : '#334155'}" /></svg>`
+      ).join('');
+      document.getElementById('hud-bmc-count').textContent = unlocked.size;
+      const m = Math.floor(elapsed / 60), s = Math.floor(elapsed % 60);
+      document.getElementById('hud-score-time').textContent = `${score} · ${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+      const nr = nearestStation(false), np = nearestStation(true), show = (nr && nr.dist <= 4.5) ? nr : (np || nr);
+      if (show) {
+        document.getElementById('hud-compass-text').innerHTML = `<span style="color:${ROUTES[show.st.route].colorHex}">${ROUTES[show.st.route].name}</span> · ${show.st.shortCode}: ${show.st.title} · <span class="mono" style="color:#fbbf24">${Math.round(show.dist)}m</span>`;
+      }
+
+      const pr = document.getElementById('interact-prompt');
+      if (phase === 'playing' && nr && nr.dist <= 3.9) {
+        const v = new THREE.Vector3(nr.st.x, groundHeightAt(nr.st.x, nr.st.z) + 4.1, nr.st.z).project(camera);
+        if (v.z >= -1 && v.z <= 1) {
+          pr.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+          pr.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+          pr.textContent = `[E] Buka Monumen ${nr.st.shortCode} · ${nr.st.title}`;
+          pr.classList.remove('hidden');
+        } else pr.classList.add('hidden');
+      } else pr.classList.add('hidden');
+
+      // Minimap
+      document.getElementById('minimap-dots').innerHTML = BMC_STATIONS.map(st =>
+        `<circle cx="${st.x}" cy="${st.z}" r="${unlocked.has(st.id)?3.2:2.5}" fill="${unlocked.has(st.id)?'#fbbf24':st.accentHex}" stroke="#0f172a" stroke-width="1"/>`
+      ).join('');
+      document.getElementById('minimap-player').setAttribute('transform', `translate(${px},${pz}) rotate(${(-pyaw * 180) / Math.PI})`);
+    }
+
+    function openChallenge(st) {
+      currentStation = st; setPhase('challenge');
+      document.getElementById('ch-meta').textContent = `${ROUTES[st.route].name} · Blok ${st.order}/9 · ${st.shortCode}`;
+      document.getElementById('ch-title').textContent = `${st.title} (${st.englishTitle})`;
+      document.getElementById('ch-summary').textContent = st.summaryNote;
+      document.getElementById('ch-case-title').textContent = st.caseStudyTitle;
+      document.getElementById('ch-case-body').textContent = st.caseStudyScenario;
+      document.getElementById('ch-question').textContent = st.question;
+      const fb = document.getElementById('ch-feedback'); fb.classList.add('hidden');
+      const optHost = document.getElementById('ch-options'); optHost.innerHTML = '';
+      st.options.forEach((txt, idx) => {
+        const b = document.createElement('button'); b.className = 'option-btn';
+        b.innerHTML = `<span class="mono" style="color:#fbbf24;font-weight:700">${String.fromCharCode(65+idx)}.</span><span>${txt}</span>`;
+        b.onclick = () => {
+          totalAtt++;
+          const ok = idx === st.correctIndex;
+          if (ok) {
+            b.classList.add('correct');
+            const first = !unlocked.has(st.id);
+            unlocked.add(st.id); score += first ? 150 : 25;
+            const mv = monVisuals.find(m => m.id === st.id); if (mv) mv.beam.visible = true;
+            playTone([440, 554, 659, 880], 0.25, 'triangle');
+            fb.style.background = 'rgba(6,78,59,0.5)'; fb.style.borderColor = '#34d399';
+            fb.innerHTML = `<div style="font-weight:700;margin-bottom:4px">Benar! Monumen ${st.shortCode} Terbuka</div><div style="font-size:12.5px;margin-bottom:10px">${st.explanation}</div><button id="ch-next" class="btn-primary">Lanjut Ekspedisi</button>`;
+            fb.classList.remove('hidden');
+            document.getElementById('ch-next').onclick = () => {
+              if (unlocked.size >= 9) { showGameOver(true); } else setPhase('playing');
+            };
+          } else {
+            wrongAns++; b.classList.add('wrong'); hearts = Math.max(0, hearts - 1);
+            playTone([180, 95], 0.18, 'sawtooth');
+            fb.style.background = 'rgba(136,19,55,0.5)'; fb.style.borderColor = '#fb7185';
+            fb.innerHTML = `<div style="font-weight:700;margin-bottom:4px">Kurang Tepat (-1 Energi)</div><div style="font-size:12.5px">${st.explanation}</div>`;
+            fb.classList.remove('hidden');
+            if (hearts <= 0) showGameOver(false);
+          }
+        };
+        optHost.appendChild(b);
+      });
+    }
+
+    function openBmcBoard() {
+      document.getElementById('board-count').textContent = unlocked.size;
+      const map = new Map(BMC_STATIONS.map(s => [s.code, s]));
+      document.getElementById('bmc-grid').innerHTML = BOARD_ORDER.map(code => {
+        const s = map.get(code), ok = unlocked.has(s.id);
+        return `<div class="bmc-cell ${s.gridCls} ${ok?'unlocked':''}"><div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span>${s.title}</span><span class="mono" style="color:${ok?'#fbbf24':'#64748b'}">${s.shortCode}</span></div><div style="font-size:11px;color:#94a3b8">${s.englishTitle}</div></div><div style="font-size:11.5px;margin-top:8px;color:${ok?'#6ee7b7':'#64748b'}">${ok?s.canvasExample:'Belum terbuka'}</div></div>`;
+      }).join('');
+      setPhase('canvas');
+    }
+
+    function showGameOver(win) {
+      setPhase('gameover');
+      if (win) playTone([523, 659, 784, 1046], 0.35, 'triangle');
+      document.getElementById('go-kicker').textContent = win ? 'Misi Kewirausahaan Tuntas' : 'Energi Penjelajah Habis';
+      document.getElementById('go-kicker').style.color = win ? '#34d399' : '#f87171';
+      document.getElementById('go-title').textContent = win ? 'Kanvas Bisnis Sempurna!' : 'Ekspedisi Terhenti';
+      document.getElementById('go-desc').textContent = win ? 'Seluruh 9 blok Business Model Canvas berhasil dikumpulkan!' : 'Rintangan pulau menguras energimu. Ayo coba lagi!';
+      document.getElementById('go-blocks').textContent = `${unlocked.size}/9`;
+      document.getElementById('go-score').textContent = score;
+      const acc = totalAtt > 0 ? Math.round((Math.max(0, totalAtt - wrongAns) / totalAtt) * 100) : 100;
+      document.getElementById('go-acc').textContent = `${acc}%`;
+    }
+
+    // Events
+    document.getElementById('btn-start').onclick = startNewGame;
+    document.getElementById('btn-play-again').onclick = startNewGame;
+    document.getElementById('btn-restart').onclick = startNewGame;
+    document.getElementById('btn-pause-restart').onclick = startNewGame;
+    document.getElementById('btn-pause').onclick = () => setPhase('paused');
+    document.getElementById('btn-resume').onclick = () => setPhase('playing');
+    document.getElementById('btn-to-title').onclick = () => setPhase('title');
+    document.getElementById('btn-canvas').onclick = openBmcBoard;
+    document.getElementById('btn-go-canvas').onclick = openBmcBoard;
+    document.getElementById('bmc-close').onclick = () => setPhase(unlocked.size >= 9 || hearts <= 0 ? 'gameover' : 'playing');
+    document.getElementById('ch-close').onclick = () => setPhase('playing');
+    document.getElementById('btn-mute').onclick = () => { isMuted = !isMuted; document.getElementById('btn-mute').textContent = isMuted ? 'Bisu' : 'Suara'; };
+    document.getElementById('interact-prompt').onclick = () => { const n = nearestStation(false); if (n && n.dist <= 3.9) openChallenge(n.st); };
+    document.getElementById('btn-jump').onpointerdown = () => { if (phase === 'playing') jumpJust = true; };
+    document.querySelectorAll('[data-route]').forEach(b => b.onclick = () => {
+      const r = b.dataset.route;
+      if (r === 'west') { px = -8; pz = 4; orbYaw = Math.PI * 0.5; }
+      else if (r === 'north') { px = 0; pz = -5; orbYaw = 0; }
+      else { px = 9; pz = 3; orbYaw = -Math.PI * 0.5; }
+      py = groundHeightAt(px, pz) + 0.1; vx = vy = vz = 0; grounded = true;
+      showToast(`Menuju ${ROUTES[r].name}`);
+    });
+    document.querySelectorAll('[data-v]').forEach(b => {
+      const [dx, dz] = b.dataset.v.split(',').map(Number);
+      b.onpointerdown = () => { vIn = { x: dx, z: dz }; };
+      b.onpointerup = b.onpointerleave = () => { vIn = { x: 0, z: 0 }; };
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (phase === 'title' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); startNewGame(); return; }
+      if (e.code === 'Escape' || e.code === 'KeyP') { if (phase === 'playing') setPhase('paused'); else if (phase === 'paused' || phase === 'canvas') setPhase('playing'); return; }
+      if (e.code === 'KeyC' && (phase === 'playing' || phase === 'canvas')) { if (phase === 'playing') openBmcBoard(); else setPhase('playing'); return; }
+      if (e.code === 'KeyM') { isMuted = !isMuted; return; }
+      if (phase !== 'playing') return;
+      if (!keys.has(e.code)) {
+        if (e.code === 'Space') jumpJust = true;
+        if (e.code === 'KeyE' || e.code === 'Enter') { const n = nearestStation(false); if (n && n.dist <= 3.9) openChallenge(n.st); }
+      }
+      keys.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => keys.delete(e.code));
+    window.addEventListener('blur', () => { keys.clear(); drag = false; });
+    renderer.domElement.addEventListener('pointerdown', (e) => { if (phase === 'playing') { drag = true; lpx = e.clientX; lpy = e.clientY; } });
+    window.addEventListener('pointermove', (e) => { if (drag && phase === 'playing') { orbYaw -= (e.clientX - lpx) * 0.006; orbPitch = THREE.MathUtils.clamp(orbPitch + (e.clientY - lpy) * 0.004, 0.18, 0.85); lpx = e.clientX; lpy = e.clientY; } });
+    window.addEventListener('pointerup', () => drag = false);
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+
+    if (new URLSearchParams(location.search).get('autostart') === '1') startNewGame();
+
+    // Main Loop
+    let lastMs = performance.now(), hudEmit = 0;
+    function afterDraw(cb) {
+      const gl = renderer.getContext(), sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+      const poll = () => {
+        if (sync && gl.getSyncParameter(sync, gl.SYNC_STATUS) === gl.UNSIGNALED) setTimeout(poll, 5);
+        else { if (sync) gl.deleteSync(sync); setTimeout(cb, 80); }
+      };
+      setTimeout(poll, 5);
+    }
+
+    function tick() {
+      const now = performance.now(), dt = Math.min(Math.max((now - lastMs) / 1000, 0.001), 0.05); lastMs = now;
+      simTime += dt; oceanU.uTime.value = simTime;
+      getDynamicPlatforms(simTime).forEach(p => { const m = platMeshes.get(p.id); if (m) m.position.set(p.x, p.y, p.z); });
+      const hz = evaluateHazards(simTime);
+      b1M.position.set(hz[0].x, hz[0].y, hz[0].z); b1M.rotation.z = -hz[0].x * 1.4;
+      b2M.position.set(hz[1].x, hz[1].y, hz[1].z); b2M.rotation.z = -hz[1].x * 1.4;
+      sweeperG.rotation.y = -simTime * 1.45;
+      [hz[5], hz[6]].forEach((v, i) => {
+        ventRings[i].material.color.setHex(v.active ? 0xef4444 : v.tele ? 0xf97316 : 0xf59e0b);
+        ventRings[i].material.opacity = v.active ? 0.85 : v.tele ? 0.6 : 0.25;
+      });
+      monVisuals.forEach((m, i) => { m.cry.rotation.y += dt * 1.3; m.cry.position.y = 2.95 + Math.sin(simTime * 2 + i) * 0.15; });
+
+      if (phase === 'playing') {
+        elapsed += dt; invuln = Math.max(0, invuln - dt);
+        let ix = vIn.x, iz = vIn.z;
+        if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+        if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+        if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
+        if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
+        const ln = Math.hypot(ix, iz); if (ln > 1) { ix /= ln; iz /= ln; }
+        const spd = (keys.has('ShiftLeft') || keys.has('ShiftRight')) ? 11.2 : 8.0;
+        const wx = ix * Math.cos(orbYaw) + iz * Math.sin(orbYaw), wz = -ix * Math.sin(orbYaw) + iz * Math.cos(orbYaw);
+        vx = THREE.MathUtils.damp(vx, wx * spd, grounded ? 18 : 9, dt);
+        vz = THREE.MathUtils.damp(vz, wz * spd, grounded ? 18 : 9, dt);
+        if (ln > 0.1) {
+          let df = Math.atan2(-wx, -wz) - pyaw; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
+          pyaw += df * (1 - Math.exp(-14 * dt));
+        }
+        coyote = grounded ? 0.11 : Math.max(0, coyote - dt);
+        jbuf = jumpJust ? 0.13 : Math.max(0, jbuf - dt); jumpJust = false;
+        if (jbuf > 0 && coyote > 0) { vy = 10.6; grounded = false; coyote = jbuf = 0; playTone([260, 480], 0.12); }
+        vy -= 26 * dt;
+        const prevS = sampleSurface(px, pz, py, simTime - dt);
+        if (grounded && prevS.plat) pz += prevS.plat.vz * dt;
+        px = THREE.MathUtils.clamp(px + vx * dt, -46, 46); pz = THREE.MathUtils.clamp(pz + vz * dt, -48, 32); py += vy * dt;
+        const surf = sampleSurface(px, pz, py, simTime);
+        if (py <= surf.y + 0.05 && vy <= 0) { py = surf.y; vy = 0; grounded = true; } else if (py > surf.y + 0.15) grounded = false;
+        if (Math.hypot(px + 6, pz + 35) < 1.8 && grounded) { vy = 13.5; grounded = false; playTone([320, 620], 0.16); }
+        if (surf.inWater && py < 0.15) {
+          hearts = Math.max(0, hearts - 1); invuln = 1.2;
+          let best = PLATEAUS[0], bd = Infinity; for (const p of PLATEAUS) { const d = (px-p.x)**2+(pz-p.z)**2; if (d < bd) { bd = d; best = p; } }
+          px = best.x; py = best.h + 0.3; pz = best.z; vx = vy = vz = 0;
+          showToast('Tercebur ke laut! Kembali ke daratan terdekat.');
+          if (hearts <= 0) showGameOver(false);
+        }
+        if (invuln <= 0) {
+          for (const h of hz) {
+            if (h.active && Math.abs(py - h.y) < (h.kind === 'vent' ? 2.2 : 1.05) && (px - h.x) ** 2 + (pz - h.z) ** 2 <= (h.r + 0.42) ** 2) {
+              hearts = Math.max(0, hearts - 1); invuln = 1.35; vy = 5.2; grounded = false;
+              playTone([180, 90], 0.2, 'sawtooth'); showToast('Terkena rintangan!');
+              if (hearts <= 0) showGameOver(false);
+              break;
+            }
+          }
+        }
+        if (grounded) walkDist += Math.hypot(vx, vz) * dt;
+      }
+
+      pGroup.position.set(px, py, pz); pVis.rotation.y = pyaw;
+      const gA = walkDist * 2.4, amp = grounded ? Math.min(0.65, Math.hypot(vx, vz) * 0.085) : 0.35;
+      lLeg.rotation.x = Math.sin(gA) * amp; rLeg.rotation.x = -Math.sin(gA) * amp;
+
+      let cg, lg;
+      if (phase === 'title') {
+        const ang = simTime * 0.14;
+        cg = new THREE.Vector3(Math.sin(ang) * 34, 16, Math.cos(ang) * 34);
+        lg = new THREE.Vector3(0, 4.2, -2);
+      } else {
+        const horiz = Math.cos(orbPitch) * 11.2, vert = Math.sin(orbPitch) * 11.2;
+        lg = new THREE.Vector3(px, py + 1.45, pz);
+        cg = new THREE.Vector3(px + Math.sin(orbYaw) * horiz, Math.max(groundHeightAt(px, pz) + 1.4, py + 1.45 + vert), pz + Math.cos(orbYaw) * horiz);
+      }
+      const al = 1 - Math.exp(-9.5 * dt);
+      camPos.lerp(cg, al); camLook.lerp(lg, al);
+      camera.position.copy(camPos); camera.lookAt(camLook);
+
+      renderer.render(scene, camera);
+      if (now - hudEmit > 110) { hudEmit = now; if (phase === 'playing') updateHud(); }
+      if (isSoftwareGl) afterDraw(tick); else requestAnimationFrame(tick);
+    }
+    pGroup.position.set(px, py, pz);
+    camera.position.copy(camPos);
+    camera.lookAt(camLook);
+    renderer.render(scene, camera);
+    if (isSoftwareGl) afterDraw(tick); else requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

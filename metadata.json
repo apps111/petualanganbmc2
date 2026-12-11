@@ -1,0 +1,6 @@
+{
+  "name": "Nusa Karya: Ekspedisi BMC 3D",
+  "description": "Game edukasi petualangan 3D di pulau tropis untuk materi Business Model Canvas (Kreativitas, Inovasi, dan Kewirausahaan) dengan berbagai rute rintangan dan ekspor 1 file HTML siap GitHub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
